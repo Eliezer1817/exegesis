@@ -181,8 +181,10 @@ export function pedirTranscripcion(url) {
   return post("teoTranscript", { url }, { timeout: 120000 });
 }
 
-export function analizarBloque(cuerpo) {
-  return post("teoAnalisis", { accion: "map", ...cuerpo });
+export async function analizarBloque(cuerpo) {
+  const r = await post("teoAnalisis", { accion: "map", ...cuerpo });
+  const datos = r?.datos ?? r;
+  return { ...datos, desde: cuerpo?.desde ?? "", hasta: cuerpo?.hasta ?? "" };
 }
 
 export function sintetizar(cuerpo) {
