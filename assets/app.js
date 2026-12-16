@@ -126,7 +126,7 @@ $$('input[name="motor"]').forEach((r) => {
 
 const PISTAS = {
   groq: 'Saca una clave gratis en <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. Empieza con <code>gsk_</code>.',
-  gemini: 'Saca una clave gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Empieza con <code>AIza</code>.',
+  gemini: 'Saca una clave gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Las nuevas empiezan con <code>AQ.</code> y hay que pegarlas completas, con el prefijo.',
   openrouter: 'Saca una clave en <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. Empieza con <code>sk-or-</code>.',
   openai: 'Clave de <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a>. Empieza con <code>sk-</code>.',
 };
@@ -135,7 +135,7 @@ function actualizarPistaClave() {
   const p = $("#sel-proveedor").value;
   $("#pista-clave").innerHTML = PISTAS[p] || "";
   $("#input-clave").placeholder =
-    p === "groq" ? "gsk_..." : p === "gemini" ? "AIza..." : p === "openrouter" ? "sk-or-v1-..." : "sk-...";
+    p === "groq" ? "gsk_..." : p === "gemini" ? "AQ.Ab8..." : p === "openrouter" ? "sk-or-v1-..." : "sk-...";
 }
 $("#sel-proveedor").addEventListener("change", actualizarPistaClave);
 

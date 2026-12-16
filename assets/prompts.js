@@ -222,23 +222,22 @@ Produce el informe final consolidado. Reglas:
 }
 
 export const MODELOS = {
-  groq: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-120b"],
-  gemini: ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-1.5-flash"],
+  gemini: ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-2.5-flash"],
+  groq: ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"],
   openrouter: ["google/gemini-2.0-flash-exp:free", "meta-llama/llama-3.3-70b-instruct:free", "deepseek/deepseek-chat-v3-0324:free"],
   openai: ["gpt-4o-mini", "gpt-4o"],
 };
 
 // Llama al proveedor directo desde el navegador. La clave nunca sale de acá.
-export async function llamarDirecto({ proveedor, apiKey, modelo, sistema, usuario, esquema }) {
-  const prov = String(proveedor || "").toLowerCase();
-  const key = apiKey;
+// Si un modelo está saturado (503), de baja (404) o sin cuota (429), pasa al siguiente.
+const REINTENTABLES = [404, 429, 500, 502, 503, 504];
 
+async function pedirModelo(prov, key, mod, sistema, usuario, esquema) {
   if (prov === "groq" || prov === "openrouter" || prov === "openai") {
     const url =
       prov === "groq" ? "https://api.groq.com/openai/v1/chat/completions"
       : prov === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions"
       : "https://api.openai.com/v1/chat/completions";
-    const mod = modelo || MODELOS[prov][0];
     const r = await fetch(url, {
       method: "POST",
       headers: {
@@ -260,14 +259,15 @@ export async function llamarDirecto({ proveedor, apiKey, modelo, sistema, usuari
     });
     if (!r.ok) {
       const t = await r.text();
-      throw new Error(`${prov} ${r.status}: ${t.slice(0, 220)}`);
+      const e = new Error(`${prov} ${r.status}: ${t.slice(0, 200)}`);
+      e.status = r.status;
+      throw e;
     }
     const d = await r.json();
     return extraerJSON(d?.choices?.[0]?.message?.content ?? "{}");
   }
 
   if (prov === "gemini") {
-    const mod = modelo || MODELOS.gemini[0];
     const r = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${mod}:generateContent?key=${encodeURIComponent(key)}`,
       {
@@ -286,7 +286,9 @@ export async function llamarDirecto({ proveedor, apiKey, modelo, sistema, usuari
     );
     if (!r.ok) {
       const t = await r.text();
-      throw new Error(`gemini ${r.status}: ${t.slice(0, 220)}`);
+      const e = new Error(`gemini ${r.status}: ${t.slice(0, 200)}`);
+      e.status = r.status;
+      throw e;
     }
     const d = await r.json();
     const txt = d?.candidates?.[0]?.content?.parts?.map((x) => x.text).join("") ?? "{}";
@@ -294,4 +296,26 @@ export async function llamarDirecto({ proveedor, apiKey, modelo, sistema, usuari
   }
 
   throw new Error("Proveedor no soportado: " + prov);
+}
+
+export async function llamarDirecto({ proveedor, apiKey, modelo, sistema, usuario, esquema, alCambiar }) {
+  const prov = String(proveedor || "").toLowerCase();
+  const lista = MODELOS[prov];
+  if (!lista) throw new Error("Proveedor no soportado: " + prov);
+
+  // primero el modelo elegido, después el resto como respaldo
+  const cadena = modelo ? [modelo, ...lista.filter((m) => m !== modelo)] : [...lista];
+  let ultimo = null;
+  for (let i = 0; i < cadena.length; i++) {
+    const mod = cadena[i];
+    try {
+      return await pedirModelo(prov, apiKey, mod, sistema, usuario, esquema);
+    } catch (e) {
+      ultimo = e;
+      const reintentable = REINTENTABLES.includes(e?.status) || e instanceof SyntaxError;
+      if (!reintentable) throw e;
+      if (alCambiar) alCambiar(mod, cadena[i + 1] || null);
+    }
+  }
+  throw ultimo || new Error("No se pudo llamar al modelo.");
 }
