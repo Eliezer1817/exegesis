@@ -454,7 +454,7 @@ function pintar() {
   const chips = [];
   if (meta.idioma) chips.push(`subtítulos ${meta.idioma}${meta.automatico ? " (auto)" : ""}`);
   if (meta.caracteres) chips.push(`${(meta.caracteres / 1000).toFixed(0)} mil caracteres`);
-  if (estado.bloques?.length) chips.push(`${estado.bloques.length} tramos`);
+  if (estado.bloques?.length) chips.push(`${estado.bloques.length} ${estado.bloques.length === 1 ? "tramo" : "tramos"}`);
   if (meta.origen === "pegado") chips.push("transcripción pegada");
   if (meta.origen === "archivo") chips.push("archivo subido");
 
