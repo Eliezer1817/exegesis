@@ -1,3 +1,4 @@
+import { SISTEMA, ESQUEMA_BLOQUE, ESQUEMA_FINAL, promptMap, promptReduce, llamarDirecto } from "./prompts.js";
 /* Exégesis — utilidades de transcripción, troceado y exportación */
 
 export const API_BASE = "https://base44.app/api/apps/6b0ad1be5ff05dca91350a1c/functions";
@@ -163,6 +164,11 @@ async function post(nombre, cuerpo, { timeout = 240000 } = {}) {
       body: JSON.stringify(cuerpo),
       signal: ctrl.signal,
     });
+    if (r.status === 402) {
+      throw new Error(
+        "Se acabaron los créditos del mes del motor incluido. Abre «Motor» y pon tu propia clave (Groq es gratis) para seguir analizando sin límites.",
+      );
+    }
     const txt = await r.text();
     let j;
     try {
@@ -177,18 +183,121 @@ async function post(nombre, cuerpo, { timeout = 240000 } = {}) {
   }
 }
 
-export function pedirTranscripcion(url) {
-  return post("teoTranscript", { url }, { timeout: 120000 });
+/* Ficha del video sin backend: oEmbed de YouTube sí permite CORS. */
+async function fichaOembed(id) {
+  try {
+    const u = `https://www.youtube.com/oembed?url=${encodeURIComponent(
+      "https://www.youtube.com/watch?v=" + id,
+    )}&format=json`;
+    const r = await fetch(u);
+    if (!r.ok) return null;
+    const j = await r.json();
+    return { titulo: j?.title ?? "", canal: j?.author_name ?? "", miniatura: j?.thumbnail_url ?? "" };
+  } catch {
+    return null;
+  }
+}
+
+/* Transcripción directa desde el navegador con 2outube.com (mismo truco de
+   cambiar una letra del dominio). No gasta créditos de la plataforma. */
+async function transcripcion2outube(id) {
+  const r = await fetch(
+    `https://2outube.com/api/transcript?v=${encodeURIComponent(id)}`,
+    { headers: { Accept: "application/json" } },
+  );
+  if (!r.ok) throw new Error("2outube HTTP " + r.status);
+  const j = await r.json().catch(() => null);
+  const tr = Array.isArray(j?.transcript) ? j.transcript : [];
+  if (!tr.length) {
+    throw new Error(j?.failureMessage || j?.failureReason || "sin transcripción");
+  }
+  const segs = tr
+    .map((x) => ({
+      t: Number(x?.start) || 0,
+      d: Number(x?.duration) || 0,
+      txt: String(x?.text ?? "").replace(/\s+/g, " ").trim(),
+    }))
+    .filter((x) => x.txt);
+  if (!segs.length) throw new Error("transcripción vacía");
+  const ficha = await fichaOembed(id);
+  const ultimo = segs[segs.length - 1];
+  const texto = segs.map((x) => x.txt).join(" ").replace(/\s+/g, " ").trim();
+  return {
+    ok: true,
+    meta: {
+      videoId: id,
+      titulo: ficha?.titulo ?? "",
+      canal: ficha?.canal ?? "",
+      miniatura: ficha?.miniatura ?? "",
+      duracionSeg: Math.round((ultimo?.t ?? 0) + (ultimo?.d ?? 0)),
+      idioma: "",
+      automatico: true,
+      fuente: "2outube",
+      caracteres: texto.length,
+      segmentos: segs.length,
+    },
+    texto,
+    segmentos: segs,
+  };
+}
+
+export async function pedirTranscripcion(url) {
+  const id = idDeYoutube(url) || String(url || "").trim();
+  try {
+    return await transcripcion2outube(id);
+  } catch (e) {
+    // si 2outube no la tiene, se intenta el backend
+    try {
+      return await post("teoTranscript", { url }, { timeout: 120000 });
+    } catch (e2) {
+      throw new Error(
+        `No se pudo bajar la transcripción. ${e instanceof Error ? e.message : ""}`.trim(),
+      );
+    }
+  }
+}
+
+function conClavePropia(cuerpo) {
+  return Boolean(cuerpo?.apiKey && cuerpo?.proveedor);
 }
 
 export async function analizarBloque(cuerpo) {
-  const r = await post("teoAnalisis", { accion: "map", ...cuerpo });
-  const datos = r?.datos ?? r;
-  return { ...datos, desde: cuerpo?.desde ?? "", hasta: cuerpo?.hasta ?? "" };
+  let datos;
+  if (conClavePropia(cuerpo)) {
+    datos = await llamarDirecto({
+      proveedor: cuerpo.proveedor,
+      apiKey: cuerpo.apiKey,
+      modelo: cuerpo.modelo,
+      sistema: SISTEMA,
+      usuario: promptMap(cuerpo),
+      esquema: ESQUEMA_BLOQUE,
+    });
+  } else {
+    const r = await post("teoAnalisis", { accion: "map", ...cuerpo });
+    datos = r?.datos ?? r;
+  }
+  return {
+    ok: true,
+    datos: { ...datos, desde: cuerpo?.desde ?? "", hasta: cuerpo?.hasta ?? "" },
+  };
 }
 
-export function sintetizar(cuerpo) {
-  return post("teoAnalisis", { accion: "reduce", ...cuerpo });
+export async function sintetizar(cuerpo) {
+  let datos;
+  if (conClavePropia(cuerpo)) {
+    datos = await llamarDirecto({
+      proveedor: cuerpo.proveedor,
+      apiKey: cuerpo.apiKey,
+      modelo: cuerpo.modelo,
+      sistema: SISTEMA,
+      usuario: promptReduce(cuerpo),
+      esquema: ESQUEMA_FINAL,
+    });
+  } else {
+    const r = await post("teoAnalisis", { accion: "reduce", ...cuerpo });
+    datos = r?.datos ?? r;
+  }
+  return { ok: true, datos };
 }
 
 /* ---------- concurrencia ---------- */
