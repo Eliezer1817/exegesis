@@ -298,8 +298,21 @@ async function pedirModelo(prov, key, mod, sistema, usuario, esquema) {
   throw new Error("Proveedor no soportado: " + prov);
 }
 
+// Google usa dos formatos de clave: "AIza..." y "AQ.Ab8...". Si llega la parte
+// de después del punto (pasa cuando un detector de secretos recorta el prefijo),
+// se lo devolvemos para que autentique.
+export function normalizarClave(prov, key) {
+  const k = String(key || "").trim().replace(/\s+/g, "");
+  if (String(prov).toLowerCase() !== "gemini") return k;
+  if (/^AIza[0-9A-Za-z_-]{35}$/.test(k)) return k;
+  if (/^AQ\./.test(k)) return k;
+  if (/^Ab8[0-9A-Za-z_-]{45,48}$/.test(k)) return "AQ." + k;
+  return k;
+}
+
 export async function llamarDirecto({ proveedor, apiKey, modelo, sistema, usuario, esquema, alCambiar }) {
   const prov = String(proveedor || "").toLowerCase();
+  const key = normalizarClave(prov, apiKey);
   const lista = MODELOS[prov];
   if (!lista) throw new Error("Proveedor no soportado: " + prov);
 
@@ -309,7 +322,7 @@ export async function llamarDirecto({ proveedor, apiKey, modelo, sistema, usuari
   for (let i = 0; i < cadena.length; i++) {
     const mod = cadena[i];
     try {
-      return await pedirModelo(prov, apiKey, mod, sistema, usuario, esquema);
+      return await pedirModelo(prov, key, mod, sistema, usuario, esquema);
     } catch (e) {
       ultimo = e;
       const reintentable = REINTENTABLES.includes(e?.status) || e instanceof SyntaxError;
