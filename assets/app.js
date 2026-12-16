@@ -708,3 +708,29 @@ const v = params.get("v");
 if (v) {
   $("#input-url").value = v.startsWith("http") ? v : `https://www.youtube.com/watch?v=${v}`;
 }
+
+/* Clave por enlace: #k=CLAVE&p=proveedor
+   El fragmento no viaja al servidor, así que la clave no se pide ni se registra
+   en ningún lado. Sirve para configurar el teléfono con un solo toque. */
+function proveedorPorClave(k) {
+  const s = String(k || "").trim();
+  if (/^(AQ\.|AIza)/.test(s)) return "gemini";
+  if (/^gsk_/.test(s)) return "groq";
+  if (/^sk-or-/.test(s)) return "openrouter";
+  if (/^sk-/.test(s)) return "openai";
+  return "gemini";
+}
+
+(function clavePorEnlace() {
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const k = (hash.get("k") || params.get("k") || "").trim();
+  if (!k) return;
+  const proveedor = hash.get("p") || proveedorPorClave(k);
+  estado.motor = { tipo: "propio", proveedor, clave: k, modelo: (hash.get("m") || "").trim() };
+  try { localStorage.setItem(LS_MOTOR, JSON.stringify(estado.motor)); } catch { /* ignora */ }
+  const n = $("#accion-nota");
+  if (n) n.textContent = `Clave guardada en este navegador. Motor: ${proveedor}.`;
+  try {
+    history.replaceState(null, "", location.pathname + (v ? "?v=" + encodeURIComponent(v) : ""));
+  } catch { /* ignora */ }
+})();
