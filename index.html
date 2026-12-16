@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Exégesis — analizador de argumentación teológica</title>
+<meta name="description" content="Analiza sermones, conferencias y debates teológicos de YouTube: tesis, argumentos, falacias, uso de la Escritura, con cita y minuto exacto." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/styles.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2314110e'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='%23c9a227' font-family='Georgia,serif'>E</text></svg>" />
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#">
+    <span class="brand-mark">E</span>
+    <span class="brand-txt">Exégesis</span>
+  </a>
+  <div class="top-actions">
+    <button class="ghost" id="btn-historial" type="button">Historial</button>
+    <button class="ghost" id="btn-motor" type="button">Motor</button>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <p class="eyebrow">Análisis de argumentación teológica</p>
+    <h1>Qué se está diciendo,<br />y si se sostiene.</h1>
+    <p class="lede">
+      Pega un enlace de YouTube, una transcripción copiada o un archivo de subtítulos.
+      Exégesis separa la tesis, los argumentos, las falacias y el uso de la Escritura,
+      siempre con la cita y el minuto exacto.
+    </p>
+  </section>
+
+  <section class="panel" id="entrada">
+    <div class="tabs" role="tablist">
+      <button class="tab activo" data-tab="enlace" role="tab" type="button">Enlace de YouTube</button>
+      <button class="tab" data-tab="texto" role="tab" type="button">Pegar transcripción</button>
+      <button class="tab" data-tab="archivo" role="tab" type="button">Subir archivo</button>
+    </div>
+
+    <div class="tab-panel" data-panel="enlace">
+      <label class="campo">
+        <span class="campo-lbl">Enlace del video</span>
+        <input id="input-url" type="url" inputmode="url" spellcheck="false"
+               placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
+      </label>
+      <p class="pista" id="pista-enlace">
+        Funciona con videos de 1 a 5 horas. La descarga de subtítulos la hace el servidor;
+        si YouTube la bloquea, la página te ofrece las otras dos vías.
+      </p>
+    </div>
+
+    <div class="tab-panel oculto" data-panel="texto">
+      <label class="campo">
+        <span class="campo-lbl">Transcripción</span>
+        <textarea id="input-texto" rows="9" spellcheck="false"
+          placeholder="Abre el video en YouTube, toca «... más» → «Mostrar transcripción», selecciona todo y pégalo aquí. También sirve texto corrido."></textarea>
+      </label>
+      <div class="ayuda">
+        <span class="ayuda-t">Cómo copiarla en 20 segundos</span>
+        <ol class="ayuda-pasos">
+          <li>Abre el video y toca <b>«... más»</b> en la descripción.</li>
+          <li>Entra en <b>«Mostrar transcripción»</b>.</li>
+          <li>Selecciona todo el panel y pégalo aquí.</li>
+        </ol>
+        <span class="ayuda-sub">Acepta el formato del panel de YouTube (minuto y línea), SRT, VTT o texto plano.</span>
+      </div>
+    </div>
+
+    <div class="tab-panel oculto" data-panel="archivo">
+      <label class="drop" id="drop">
+        <input id="input-archivo" type="file" accept=".srt,.vtt,.txt,.sbv,.json" hidden />
+        <span class="drop-titulo">Arrastra el archivo o haz clic</span>
+        <span class="drop-sub">.srt · .vtt · .txt</span>
+        <span class="drop-nombre" id="drop-nombre"></span>
+      </label>
+    </div>
+
+    <div class="ajustes">
+      <label class="mini">
+        <span>Profundidad</span>
+        <select id="sel-profundidad">
+          <option value="rapida">Rápida</option>
+          <option value="estandar" selected>Estándar</option>
+          <option value="exhaustiva">Exhaustiva</option>
+        </select>
+      </label>
+      <label class="mini">
+        <span>Tipo de contenido</span>
+        <select id="sel-tipo">
+          <option value="auto" selected>Detectar solo</option>
+          <option value="sermon">Sermón o predicación</option>
+          <option value="debate">Debate</option>
+          <option value="conferencia">Conferencia o clase</option>
+          <option value="entrevista">Entrevista o podcast</option>
+        </select>
+      </label>
+      <fieldset class="focos">
+        <legend>Enfocar en</legend>
+        <label><input type="checkbox" value="falacias" checked /><span>Falacias</span></label>
+        <label><input type="checkbox" value="argumentos" checked /><span>Argumentos</span></label>
+        <label><input type="checkbox" value="escritura" checked /><span>Escritura</span></label>
+        <label><input type="checkbox" value="retorica" /><span>Retórica</span></label>
+        <label><input type="checkbox" value="fuentes" /><span>Fuentes y datos</span></label>
+      </fieldset>
+    </div>
+
+    <div class="accion">
+      <button class="primario" id="btn-analizar" type="button">
+        <span>Analizar</span>
+      </button>
+      <button class="secundario oculto" id="btn-cancelar" type="button">Detener</button>
+      <span class="accion-nota" id="accion-nota"></span>
+    </div>
+  </section>
+
+  <section class="progreso oculto" id="progreso">
+    <div class="prog-cab">
+      <span class="prog-titulo" id="prog-titulo">Preparando</span>
+      <span class="prog-pct" id="prog-pct">0%</span>
+    </div>
+    <div class="barra"><div class="barra-fill" id="barra-fill"></div></div>
+    <ol class="pasos" id="pasos"></ol>
+    <p class="prog-nota" id="prog-nota"></p>
+  </section>
+
+  <section class="resultado oculto" id="resultado"></section>
+
+  <section class="vacio" id="vacio">
+    <div class="vacio-grid">
+      <div>
+        <h2>Qué detecta</h2>
+        <ul class="lista-fina">
+          <li>Falacias formales e informales, con el nombre técnico</li>
+          <li>Argumentos reconstruidos: premisas, conclusión y solidez</li>
+          <li>Pasajes bíblicos fuera de contexto o mal usados</li>
+          <li>Afirmaciones históricas o de datos que se pueden verificar</li>
+          <li>Fortalezas reales del expositor, no solo errores</li>
+          <li>Preguntas incisivas para responder en un debate</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Cómo se usa</h2>
+        <ol class="lista-fina num">
+          <li>Pega el enlace del video y pulsa Analizar</li>
+          <li>Si YouTube bloquea la descarga, copia la transcripción desde el panel del video</li>
+          <li>Espera el informe: cada falacia queda citada y con su minuto</li>
+          <li>Descarga el informe en Markdown para estudiarlo o compartirlo</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="pie">
+  <span>Exégesis · analizador de argumentación teológica</span>
+  <span>El informe es una ayuda de estudio, no un veredicto doctrinal.</span>
+</footer>
+
+<!-- Modal: motor -->
+<div class="modal oculto" id="modal-motor">
+  <div class="modal-caja">
+    <button class="cerrar" data-cerrar="modal-motor" type="button" aria-label="Cerrar">×</button>
+    <h2>Motor de análisis</h2>
+    <p class="modal-lede">Elige qué modelo piensa el informe.</p>
+
+    <label class="radio">
+      <input type="radio" name="motor" value="base44" checked />
+      <span>
+        <strong>Incluido</strong>
+        <em>Funciona sin configurar nada. Usa el modelo de la plataforma y consume créditos del dueño de la página. Ideal para probar.</em>
+      </span>
+    </label>
+
+    <label class="radio">
+      <input type="radio" name="motor" value="propio" />
+      <span>
+        <strong>Mi propia clave</strong>
+        <em>Sin límites prácticos y gratis en la mayoría de los casos. La clave se guarda solo en este navegador.</em>
+      </span>
+    </label>
+
+    <div class="motor-propio oculto" id="motor-propio">
+      <label class="mini">
+        <span>Proveedor</span>
+        <select id="sel-proveedor">
+          <option value="groq">Groq (gratis, rápido)</option>
+          <option value="gemini">Google Gemini (gratis)</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="openai">OpenAI</option>
+        </select>
+      </label>
+      <label class="campo">
+        <span class="campo-lbl">Clave de API</span>
+        <input id="input-clave" type="password" spellcheck="false" autocomplete="off" placeholder="gsk_... / AIza... / sk-..." />
+      </label>
+      <label class="campo">
+        <span class="campo-lbl">Modelo (opcional)</span>
+        <input id="input-modelo" type="text" spellcheck="false" autocomplete="off" placeholder="se elige solo según el proveedor" />
+      </label>
+      <p class="pista" id="pista-clave"></p>
+    </div>
+
+    <div class="modal-pie">
+      <button class="primario" id="btn-guardar-motor" type="button">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: historial -->
+<div class="modal oculto" id="modal-historial">
+  <div class="modal-caja ancha">
+    <button class="cerrar" data-cerrar="modal-historial" type="button" aria-label="Cerrar">×</button>
+    <h2>Historial</h2>
+    <p class="modal-lede">Los últimos análisis quedan guardados en este navegador.</p>
+    <div id="lista-historial"></div>
+  </div>
+</div>
+
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>
