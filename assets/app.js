@@ -263,6 +263,8 @@ async function analizar() {
   $("#btn-analizar").disabled = true;
   $("#btn-cancelar").classList.remove("oculto");
   $("#accion-nota").textContent = "";
+  iniciarProgreso();
+  $("#progreso").scrollIntoView({ behavior: "smooth", block: "nearest" });
 
   try {
     const { meta, texto, origen } = await obtenerTexto();
