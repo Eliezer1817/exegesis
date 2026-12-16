@@ -684,6 +684,19 @@ function pintar() {
   });
 }
 
+/* ============================ errores visibles ============================ */
+
+window.addEventListener("error", (e) => {
+  const n = document.getElementById("accion-nota");
+  if (n && !estado.corriendo) n.textContent = "Error: " + (e.message || "desconocido");
+});
+window.addEventListener("unhandledrejection", (e) => {
+  const n = document.getElementById("accion-nota");
+  const msg = e.reason?.message || String(e.reason || "");
+  if (msg === "__cancelado__") return;
+  if (n && !estado.corriendo) n.textContent = "Error: " + msg.slice(0, 140);
+});
+
 /* ============================ arranque ============================ */
 
 $("#accion-nota").textContent =
